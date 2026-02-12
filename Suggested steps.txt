@@ -1,0 +1,20 @@
+Suggested steps
+
+Goal Setup: Define POC scope, repo layout, and success criteria.
+Git: Clone/fork, branches, commits, PR flow, and simple revert; outcome: clean repo history.
+Frontend (Angular): Build tiny app with one protected route and token storage; outcome: ng serve dev build.
+Backend (Spring Boot): Simple REST service with one CRUD endpoint; outcome: run via mvn spring-boot:run.
+JWT Auth: Add auth endpoint issuing JWT; secure backend endpoint and verify from frontend.
+Database (Postgres): Connect backend to Postgres, run migrations, verify CRUD.
+Unit Tests: Add JUnit5 + Mockito tests for a controller and service; run mvn test.
+API Tests (Postman): Create collection with auth flow and saved environments; run requests and export collection.
+Load Test (JMeter): Create basic plan hitting gateway endpoint; run a small load and review results.
+Dockerize: Write Dockerfile for frontend and backend; build images locally.
+Docker Compose: Compose services (auth, db, frontend) and verify end-to-end locally.
+Spring Cloud POC: Lightweight Eureka server + Spring Cloud Gateway routing to backend; register service.
+CI/CD (Jenkins): Simple pipeline: checkout → tests → build Docker images → push (dry-run).
+Registry Push: Practice pushing images to Docker Hub or ECR (credentials and tags).
+EC2 Deploy: Pull image on EC2, run container, open ports; verify service reachable.
+Frontend S3 Hosting: Build production frontend and upload artifacts to S3 static hosting.
+Optional ELK: Ship logs from one service to local ELK stack and view in Kibana.
+Wrap-up: Consolidate docs, scripts, Postman/JMeter files, and add README with next steps.
