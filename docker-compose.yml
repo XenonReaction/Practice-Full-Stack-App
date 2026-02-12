@@ -1,0 +1,55 @@
+version: "3.8"
+
+services:
+  mongo:
+    image: mongo:6.0
+    container_name: practice-mongo
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: example
+
+  mongo-express:
+    image: mongo-express:latest
+    container_name: practice-mongo-express
+    restart: unless-stopped
+    ports:
+      - "8081:8081"
+    environment:
+      ME_CONFIG_MONGODB_ADMINUSERNAME: root
+      ME_CONFIG_MONGODB_ADMINPASSWORD: example
+      ME_CONFIG_MONGODB_SERVER: mongo
+    depends_on:
+      - mongo
+
+  # Placeholder containers so `docker compose up` succeeds before services exist.
+  # Replace these with real service build definitions when you scaffold projects.
+  user-service:
+    image: alpine:latest
+    container_name: practice-user-service
+    command: ["sh","-c","while true; do sleep 3600; done"]
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATA_MONGODB_URI: "mongodb://root:example@mongo:27017/users?authSource=admin"
+    depends_on:
+      - mongo
+
+  bio-service:
+    image: alpine:latest
+    container_name: practice-bio-service
+    command: ["sh","-c","while true; do sleep 3600; done"]
+    ports:
+      - "8082:8080"
+    environment:
+      SPRING_DATA_MONGODB_URI: "mongodb://root:example@mongo:27017/bios?authSource=admin"
+    depends_on:
+      - mongo
+
+volumes:
+  mongo-data:
+    name: practice-mongo-data
