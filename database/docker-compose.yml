@@ -1,6 +1,7 @@
 version: "3.8"
 
 services:
+  # Database
   mongo:
     image: mongo:6.0
     container_name: practice-mongo
@@ -12,6 +13,13 @@ services:
     environment:
       MONGO_INITDB_ROOT_USERNAME: root
       MONGO_INITDB_ROOT_PASSWORD: example
+    networks:
+      - practice-network
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/test --quiet
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   mongo-express:
     image: mongo-express:latest
@@ -24,8 +32,12 @@ services:
       ME_CONFIG_MONGODB_ADMINPASSWORD: example
       ME_CONFIG_MONGODB_SERVER: mongo
     depends_on:
-      - mongo
+      mongo:
+        condition: service_healthy
+    networks:
+      - practice-network
 
+  # Logging
   logstash:
     image: docker.elastic.co/logstash/logstash:8.11.0
     container_name: practice-logstash
@@ -38,33 +50,150 @@ services:
       - "9600:9600"
     environment:
       LS_JAVA_OPTS: "-Xmx256m -Xms256m"
+    networks:
+      - practice-network
+    healthcheck:
+      test: curl -f http://localhost:9600 || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 5
 
-  # Placeholder containers so `docker compose up` succeeds before services exist.
-  # Replace these with real service build definitions when you scaffold projects.
+  # Service Discovery
+  eureka-server:
+    build:
+      context: ../backend/eureka-server
+      dockerfile: Dockerfile
+    container_name: practice-eureka-server
+    restart: unless-stopped
+    ports:
+      - "8761:8761"
+    networks:
+      - practice-network
+    healthcheck:
+      test: wget --no-verbose --tries=1 --spider http://localhost:8761/actuator/health || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  # Microservices
   user-service:
-    image: alpine:latest
+    build:
+      context: ../backend/user-service
+      dockerfile: Dockerfile
     container_name: practice-user-service
-    command: ["sh","-c","while true; do sleep 3600; done"]
+    restart: unless-stopped
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_DATA_MONGODB_URI: "mongodb://root:example@mongo:27017/users?authSource=admin"
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: "http://eureka-server:8761/eureka/"
+      LOGSTASH_HOST: "logstash"
+      LOGSTASH_PORT: "5000"
+    depends_on:
+      mongo:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+      logstash:
+        condition: service_healthy
+    networks:
+      - practice-network
+    healthcheck:
+      test: wget --no-verbose --tries=1 --spider http://localhost:8081/actuator/health || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  bio-service:
+    build:
+      context: ../backend/bio-service
+      dockerfile: Dockerfile
+    container_name: practice-bio-service
+    restart: unless-stopped
+    ports:
+      - "8082:8082"
+    environment:
+      SPRING_DATA_MONGODB_URI: "mongodb://root:example@mongo:27017/bios?authSource=admin"
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: "http://eureka-server:8761/eureka/"
+      LOGSTASH_HOST: "logstash"
+      LOGSTASH_PORT: "5000"
+    depends_on:
+      mongo:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+      logstash:
+        condition: service_healthy
+    networks:
+      - practice-network
+    healthcheck:
+      test: wget --no-verbose --tries=1 --spider http://localhost:8082/actuator/health || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  # API Gateway
+  api-gateway:
+    build:
+      context: ../backend/api-gateway
+      dockerfile: Dockerfile
+    container_name: practice-api-gateway
+    restart: unless-stopped
     ports:
       - "8080:8080"
     environment:
-      SPRING_DATA_MONGODB_URI: "mongodb://root:example@mongo:27017/users?authSource=admin"
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: "http://eureka-server:8761/eureka/"
+      LOGSTASH_HOST: "logstash"
+      LOGSTASH_PORT: "5000"
     depends_on:
-      - mongo
+      eureka-server:
+        condition: service_healthy
+      user-service:
+        condition: service_healthy
+      bio-service:
+        condition: service_healthy
+      logstash:
+        condition: service_healthy
+    networks:
+      - practice-network
+    healthcheck:
+      test: wget --no-verbose --tries=1 --spider http://localhost:8080/actuator/health || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
 
-  bio-service:
-    image: alpine:latest
-    container_name: practice-bio-service
-    command: ["sh","-c","while true; do sleep 3600; done"]
+  # Frontend
+  angular-app:
+    build:
+      context: ../frontend/angular-app
+      dockerfile: Dockerfile
+    container_name: practice-angular-app
+    restart: unless-stopped
     ports:
-      - "8082:8080"
-    environment:
-      SPRING_DATA_MONGODB_URI: "mongodb://root:example@mongo:27017/bios?authSource=admin"
+      - "4200:80"
     depends_on:
-      - mongo
+      api-gateway:
+        condition: service_healthy
+    networks:
+      - practice-network
+    healthcheck:
+      test: wget --no-verbose --tries=1 --spider http://localhost || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
 
 volumes:
   mongo-data:
     name: practice-mongo-data
   logstash-data:
     name: practice-logstash-data
+
+networks:
+  practice-network:
+    name: practice-network
+    driver: bridge
