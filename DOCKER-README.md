@@ -37,9 +37,21 @@ The application consists of the following services:
     │   MongoDB    │ :27017
     └──────────────┘
 
-    ┌──────────────┐
-    │  Logstash    │ :5000, :9600
-    └──────────────┘
+    ┌──────────────────────────────┐
+    │       ELK Stack              │
+    │  ┌──────────────────────┐    │
+    │  │  Elasticsearch       │    │
+    │  │  :9200, :9300        │    │
+    │  └──────────────────────┘    │
+    │  ┌──────────────────────┐    │
+    │  │  Logstash            │    │
+    │  │  :5000, :9600        │    │
+    │  └──────────────────────┘    │
+    │  ┌──────────────────────┐    │
+    │  │  Kibana              │    │
+    │  │  :5601               │    │
+    │  └──────────────────────┘    │
+    └──────────────────────────────┘
 
     ┌──────────────┐
     │Mongo Express │ :8091
@@ -50,8 +62,8 @@ The application consists of the following services:
 
 - Docker (version 20.10+)
 - Docker Compose (version 2.0+)
-- At least 4GB of available RAM
-- Ports 4200, 8080, 8081, 8082, 8091, 8761, 27017, 5000, 9600 available
+- At least 6GB of available RAM (ELK stack requires additional memory)
+- Ports 4200, 5000, 5601, 8080, 8081, 8082, 8091, 8761, 9200, 9300, 9600, 27017 available
 
 ## Quick Start
 
@@ -101,6 +113,8 @@ All services should show `STATUS: Up (healthy)`.
 - **Angular Frontend:** http://localhost:4200
 - **API Gateway:** http://localhost:8080
 - **Eureka Dashboard:** http://localhost:8761
+- **Kibana (Log Visualization):** http://localhost:5601
+- **Elasticsearch:** http://localhost:9200
 - **Mongo Express:** http://localhost:8091
 - **Logstash Monitoring:** http://localhost:9600
 
@@ -152,10 +166,22 @@ All services should show `STATUS: Up (healthy)`.
 - **Port:** 8091
 - **Purpose:** Web-based MongoDB admin interface
 
+### Elasticsearch
+- **Ports:** 9200 (HTTP), 9300 (Transport)
+- **Purpose:** Search and analytics engine for storing and indexing logs
+- **Index Pattern:** `microservices-logs-{service}-{date}`
+- **Data Location:** `/usr/share/elasticsearch/data/` (persisted volume)
+
 ### Logstash
 - **Ports:** 5000 (TCP input), 9600 (monitoring API)
-- **Purpose:** Centralized logging for all Spring Boot services
+- **Purpose:** Collects logs from Spring Boot services and forwards to Elasticsearch
 - **Logs Location:** `/usr/share/logstash/data/` (inside container)
+
+### Kibana
+- **Port:** 5601
+- **Purpose:** Web UI for searching, visualizing, and analyzing logs in Elasticsearch
+- **Access:** http://localhost:5601
+- **Documentation:** See [ELK-README.md](ELK-README.md) for usage guide
 
 ## Docker Commands
 
