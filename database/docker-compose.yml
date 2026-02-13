@@ -18,13 +18,26 @@ services:
     container_name: practice-mongo-express
     restart: unless-stopped
     ports:
-      - "8081:8081"
+      - "8091:8081"
     environment:
       ME_CONFIG_MONGODB_ADMINUSERNAME: root
       ME_CONFIG_MONGODB_ADMINPASSWORD: example
       ME_CONFIG_MONGODB_SERVER: mongo
     depends_on:
       - mongo
+
+  logstash:
+    image: docker.elastic.co/logstash/logstash:8.11.0
+    container_name: practice-logstash
+    restart: unless-stopped
+    volumes:
+      - ./logstash/logstash.conf:/usr/share/logstash/pipeline/logstash.conf:ro
+      - logstash-data:/usr/share/logstash/data
+    ports:
+      - "5000:5000"
+      - "9600:9600"
+    environment:
+      LS_JAVA_OPTS: "-Xmx256m -Xms256m"
 
   # Placeholder containers so `docker compose up` succeeds before services exist.
   # Replace these with real service build definitions when you scaffold projects.
@@ -53,3 +66,5 @@ services:
 volumes:
   mongo-data:
     name: practice-mongo-data
+  logstash-data:
+    name: practice-logstash-data
