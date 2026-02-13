@@ -1,1 +1,27 @@
-<p>bio works!</p>
+<div class="bio-container">
+  <mat-card>
+    <mat-card-header>
+      <mat-card-title>My Bio</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      <form [formGroup]="bioForm" (ngSubmit)="onSubmit()">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Bio Content</mat-label>
+          <textarea matInput formControlName="content" rows="6" required></textarea>
+        </mat-form-field>
+        @if (successMessage) {
+          <div class="success-message">{{ successMessage }}</div>
+        }
+        @if (errorMessage) {
+          <div class="error-message">{{ errorMessage }}</div>
+        }
+        <button mat-raised-button color="primary" type="submit" [disabled]="loading || !bioForm.valid">
+          Save Bio
+        </button>
+        <button mat-raised-button (click)="goHome()" type="button" style="margin-left: 10px;">
+          Back to Home
+        </button>
+      </form>
+    </mat-card-content>
+  </mat-card>
+</div>

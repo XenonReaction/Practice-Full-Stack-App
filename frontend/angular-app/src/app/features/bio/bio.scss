@@ -1,0 +1,25 @@
+.bio-container {
+  padding: 40px;
+  mat-card {
+    max-width: 600px;
+    margin: 0 auto;
+  }
+}
+.full-width {
+  width: 100%;
+  margin-bottom: 16px;
+}
+.success-message {
+  color: #4caf50;
+  margin-bottom: 16px;
+  padding: 8px;
+  background-color: #e8f5e9;
+  border-radius: 4px;
+}
+.error-message {
+  color: #f44336;
+  margin-bottom: 16px;
+  padding: 8px;
+  background-color: #ffebee;
+  border-radius: 4px;
+}
